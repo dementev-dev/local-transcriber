@@ -8,6 +8,8 @@ dependencies = [
     "typer>=0.24.1,<1",
     "rich>=14.3.3,<15",
     "faster-whisper>=1.2.1,<2",
+    # faster-whisper 1.2.1 передаёт metadata_errors, удалённый в PyAV 19.
+    "av>=11,<19",
     # CUDA-зависимости Windows проверены для этой сборки; см. ADR-001.
     "ctranslate2==4.8.1",
     "httpx>=0.28,<1",

@@ -2,6 +2,7 @@ import hashlib
 import io
 import sys
 import tarfile
+import wave
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -10,6 +11,26 @@ import pytest
 
 from local_transcriber.speaker_diarizer import SpeakerDiarizer, load_speaker_diarizer
 from local_transcriber.types import SpeakerInterval
+
+
+def test_process_decodes_real_audio_without_models(tmp_path):
+    """Реальный декодер совместим с установленной версией PyAV."""
+    audio = tmp_path / "meeting.wav"
+    with wave.open(str(audio), "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(16_000)
+        stream.writeframes(b"\0\0" * 1_600)
+    engine = MagicMock()
+    engine.process.return_value.sort_by_start_time.return_value = []
+
+    run = SpeakerDiarizer(engine).process(audio)
+
+    samples = engine.process.call_args.args[0]
+    assert samples.shape == (1_600,)
+    assert samples.dtype == np.float32
+    assert np.all(samples == 0)
+    assert run.intervals == []
 
 
 def test_process_returns_sorted_domain_intervals(tmp_path):
