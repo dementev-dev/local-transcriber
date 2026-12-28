@@ -458,11 +458,11 @@ def test_auto_resolves_to_onnx_cpu_with_device_defaults(mock_get_backend):
 
     mock_get_backend.assert_called_once_with("onnx", compute_type_explicit=False)
     backend.ensure_model_available.assert_called_once_with(
-        "gigaam-v3-e2e-rnnt", "int8", None
+        "gigaam-v4-e2e-rnnt", "int8", None
     )
     assert info.requested_device == "auto"
     assert info.device == "onnx"
-    assert info.model == "gigaam-v3-e2e-rnnt"
+    assert info.model == "gigaam-v4-e2e-rnnt"
     assert info.compute_type == "int8"
     assert info.description == "ONNX (CPU)"
 
@@ -669,7 +669,7 @@ def test_public_transcribe_uses_the_same_execution_module(mock_get_backend):
 
     mock_get_backend.assert_called_once_with("onnx", compute_type_explicit=False)
     backend.ensure_model_available.assert_called_once_with(
-        "gigaam-v3-e2e-rnnt", "int8", None
+        "gigaam-v4-e2e-rnnt", "int8", None
     )
     assert result.device_used == "onnx"
     assert len(result.segments) == 1
@@ -810,7 +810,7 @@ def test_run_failed_capability_check_does_not_mark_module_prepared(mock_get_back
         ("cuda", "medium", "float16"),
         ("openvino-cpu", "medium", "int8"),
         ("openvino-gpu", "medium", "int8"),
-        ("onnx", "gigaam-v3-e2e-rnnt", "int8"),
+        ("onnx", "gigaam-v4-e2e-rnnt", "int8"),
     ],
 )
 @patch("local_transcriber.transcriber.get_backend")

@@ -112,9 +112,9 @@ def test_cli_happy_path_exit_code_zero(tmp_path):
 
     assert out.exit_code == 0
     backend.ensure_model_available.assert_called_once_with(
-        "gigaam-v3-e2e-rnnt", "int8", ANY
+        "gigaam-v4-e2e-rnnt", "int8", ANY
     )
-    assert "Модель: gigaam-v3-e2e-rnnt  Устройство: onnx  Compute: int8" in out.output
+    assert "Модель: gigaam-v4-e2e-rnnt  Устройство: onnx  Compute: int8" in out.output
 
 
 def test_cli_verbose_prints_runtime_diagnostics(tmp_path):
@@ -180,23 +180,31 @@ def test_cli_default_options_passed_to_transcribe(tmp_path):
         out = runner.invoke(app, [str(audio)])
 
     backend.ensure_model_available.assert_called_once_with(
-        "gigaam-v3-e2e-rnnt", "int8", ANY
+        "gigaam-v4-e2e-rnnt", "int8", ANY
     )
     assert backend.transcribe.call_args[0][2] == "ru"
     assert backend.transcribe.call_args[0][3] is None  # verbose=False → on_segment
-    assert "Модель: gigaam-v3-e2e-rnnt" in out.output
+    assert "Модель: gigaam-v4-e2e-rnnt" in out.output
     assert "Устройство: onnx" in out.output
 
 
-def test_cli_identifies_onnx_backend_in_transcript_header(tmp_path):
+@pytest.mark.parametrize(
+    ("args", "expected_model"),
+    [
+        ([], "gigaam-v4-e2e-rnnt"),
+        (["--model", "gigaam-v3-e2e-rnnt"], "gigaam-v3-e2e-rnnt"),
+    ],
+)
+def test_cli_identifies_onnx_backend_in_transcript_header(tmp_path, args, expected_model):
     audio = tmp_path / "test.mp3"
     audio.write_bytes(b"fake")
 
     with _cli_run(tmp_file=audio, write=False):
-        out = runner.invoke(app, [str(audio)])
+        out = runner.invoke(app, [str(audio), *args])
 
     content = (tmp_path / "test-transcript.md").read_text(encoding="utf-8")
     assert out.exit_code == 0
+    assert f"- **Модель**: {expected_model}" in content
     assert "- **Устройство**: ONNX (CPU)" in content
 
 
@@ -615,7 +623,7 @@ def test_default_cli_stays_on_onnx_with_nvidia_driver(tmp_path, monkeypatch):
 
     assert out.exit_code == 0, out.output
     get_backend.assert_called_once_with("onnx", compute_type_explicit=False)
-    assert backend.ensure_model_available.call_args.args[:2] == ("gigaam-v3-e2e-rnnt", "int8")
+    assert backend.ensure_model_available.call_args.args[:2] == ("gigaam-v4-e2e-rnnt", "int8")
 
 
 @pytest.mark.parametrize("from_config", [False, True])

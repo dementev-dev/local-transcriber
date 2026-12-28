@@ -93,6 +93,11 @@ MODEL_CATALOG: dict[str, OnnxModelSpec] = {
         _INT8_AND_FLOAT32,
         _RUSSIAN_ONLY,
     ),
+    "gigaam-v4-e2e-rnnt": OnnxModelSpec(
+        "gigaam-v4-e2e-rnnt",
+        _INT8_AND_FLOAT32,
+        frozenset({"ru", "en"}),
+    ),
 }
 
 # Оставлено как совместимое представление публичного каталога алиасов.

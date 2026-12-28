@@ -52,8 +52,8 @@ transcribe --install-menu
 
 **4. Выбор исполнения:**
 
-- По умолчанию используется ONNX с GigaAM RNN-T на CPU, независимо от наличия
-  NVIDIA. Эта модель понимает только русскую речь.
+- По умолчанию используется GigaAM v4 E2E RNN-T на CPU через ONNX, независимо
+  от наличия NVIDIA. Модель распознаёт русский и английский.
 - Для других языков выбирайте Whisper явно:
   `--device openvino-cpu --model medium` на x86 или `--device cpu --model medium`.
 - OpenVINO для Intel GPU или x86 CPU доступен через `--device openvino`,
@@ -190,8 +190,14 @@ device = "cuda"
 ## Использование
 
 ```bash
-# Простой запуск (ONNX GigaAM RNN-T на CPU, язык ru)
+# Простой запуск (ONNX GigaAM v4 E2E RNN-T на CPU, язык ru)
 transcribe meeting.mp4
+
+# Английская запись
+transcribe interview.mp3 --language en
+
+# Предыдущая модель по умолчанию
+transcribe meeting.mp4 --model gigaam-v3-e2e-rnnt
 
 # Указать язык
 transcribe lecture.mp3 --device cpu --model medium --language en
@@ -202,7 +208,7 @@ transcribe podcast.wav --device cuda --model large-v3 --compute-type float16
 # Максимальное качество на Intel GPU
 transcribe podcast.wav --model large-v3 --device openvino-gpu
 
-# Максимальная скорость на CPU (русский)
+# Русский текст без пунктуации на CPU
 transcribe meeting.mp4 --device onnx --model gigaam-v3
 
 # CPU с пунктуацией и нормализацией русского текста
@@ -297,8 +303,8 @@ transcribe --uninstall-menu
 
 | Опция | Сокращение | По умолчанию | Описание |
 |-------|-----------|-------------|----------|
-| `--model` | `-m` | medium (CUDA) / gigaam-v3-e2e-rnnt (ONNX) | Модель распознавания |
-| `--language` | `-l` | `ru` | Язык (ru, en, auto и др.); автоматический профиль понимает только русский |
+| `--model` | `-m` | medium (CUDA) / gigaam-v4-e2e-rnnt (ONNX) | Модель распознавания |
+| `--language` | `-l` | `ru` | Язык (ru, en, auto и др.). Автоматический профиль поддерживает русский и английский |
 | `--output` | `-o` | `<файл>-transcript.md` | Путь к выходному файлу |
 | `--device` | `-d` | `auto` | Устройство (auto, cpu, cuda, openvino, openvino-gpu, openvino-cpu, onnx) |
 | `--compute-type` | — | float16 (CUDA) / int8 (ONNX/OpenVINO) / float32 (CPU) | Тип вычислений |
@@ -390,25 +396,25 @@ diarize = true
 `nvidia-smi` и extra `cuda`. Другие варианты выбираются явно из CLI или конфига.
 Каталоги моделей различаются между бэкендами, поэтому при закреплении `model`
 в конфиге рекомендуется явно закрепить и совместимый `device`. То же с языком:
-автоматический ONNX-профиль рассчитан на русскую речь, а для остальных языков
-нужен Whisper — например, `device = "openvino-cpu"` и `model = "medium"`.
+автоматический ONNX-профиль поддерживает русский и английский. Для других языков
+можно выбрать Whisper, например `device = "openvino-cpu"` и `model = "medium"`.
 
 Дефолты зависят от устройства:
 
 | Параметр | CUDA | OpenVINO (GPU) | OpenVINO (CPU) | ONNX | CPU |
 |----------|------|----------------|----------------|------|-----|
-| model | medium | medium | medium | gigaam-v3-e2e-rnnt | medium |
+| model | medium | medium | medium | gigaam-v4-e2e-rnnt | medium |
 | compute_type | float16 | int8 | int8 | int8 | float32 |
 | language | ru | ru | ru | ru | ru |
 
 ## Модели и GPU
 
 Рекомендации:
-- **По умолчанию:** ONNX `gigaam-v3-e2e-rnnt` — читаемый русский текст с
-  пунктуацией почти без потери скорости относительно сырого `gigaam-v3`
+- **По умолчанию** ONNX `gigaam-v4-e2e-rnnt` даёт текст с пунктуацией,
+  нормализацией и пословными таймкодами для диаризации.
 - **Макс. качество (NVIDIA):** `--device cuda --model large-v3 --compute-type float16`
 - **Макс. качество (Intel GPU):** `large-v3` + `--device openvino-gpu`
-- **Макс. скорость CPU (русский):** `--device onnx --model gigaam-v3` (17-29× RTF, без пунктуации; рекомендуется LLM-нормализация терминов после)
+- **Русский без пунктуации** — `--device onnx --model gigaam-v3` (17–29× RTFx).
 - **Быстрый OpenVINO с низким WER:** `--device openvino-cpu --model large-v3-turbo --compute-type int8` (7,2× RTFx на контрольном Intel CPU; пунктуация может быть слабой)
 - **OpenVINO для чтения и конспекта:** `--device openvino-cpu --model medium` (около 6× RTFx; независимая оценка показала лучшую сохранность содержания, чем turbo)
 - **Быстрый тест:** `tiny` — для проверки пайплайна
@@ -446,18 +452,20 @@ faster-whisper её не поддерживает, и запуск с `--device 
 | `gigaam-multilingual-large-ctc` | ~590 MB | 4,8×* | ru, en, kk, ky, uz | ❌ |
 | `gigaam-v3-e2e-ctc` | ~300 MB | 11,9×* | ru | ✅ |
 | `gigaam-v3-e2e-rnnt` | ~300 MB | 11,5×* | ru | ✅ |
+| `gigaam-v4-e2e-rnnt` | ~253 MB | 24,1×* | ru, en | ✅ |
 | `parakeet-v3` | ~600 MB | 7,6×* | 25 языков | ✅ |
 
 \* Наблюдение на AMD Ryzen 7 8845H, Windows, `int8`, три записи общей
 длительностью 43:37. Замер описывает только эту тестовую машину; скорость на
 других CPU требует отдельного прогона.
-Методика и качественное сравнение:
-[benchmark GigaAM и Whisper](docs/benchmarks/2026-08-11-gigaam-model-comparison.md).
+Для v4 использованы четыре потока и `onnx-asr` 0.13.0. Замеры остальных моделей
+сделаны раньше с другой версией движка. Подробности в [сравнении v4 и v3](docs/research/2026-12-28-tinyasr.md#проверка-gigaam-v4-e2e-rnn-t)
+и [сравнении GigaAM и Whisper](docs/benchmarks/2026-08-11-gigaam-model-comparison.md).
 
-> **Рекомендация**: ONNX по умолчанию использует `gigaam-v3-e2e-rnnt` для
-> готового читаемого русского текста. Для последующей машинной обработки можно
-> явно выбрать более точный по словам `gigaam-v3` без пунктуации. Для смешанной
-> речи с приоритетом качества используйте `gigaam-multilingual-large-ctc`: она примерно вдвое
+> На трёх встречах у v4 было меньше расхождений с опорной разметкой в целом,
+> но больше пропусков слов, чем у v3 E2E RNN-T. Чтобы вернуться к прежнему
+> профилю, укажите `--model gigaam-v3-e2e-rnnt`. Для смешанной речи без
+> пунктуации доступна `gigaam-multilingual-large-ctc`. Она примерно вдвое
 > медленнее small-варианта, но приблизилась к monolingual GigaAM по WER.
 > `parakeet-v3` в 1,58 раза быстрее Large и ставит пунктуацию, но на тех же
 > трёх записях хуже по WER и вставляет ложные английские фразы в русскую речь;
@@ -510,7 +518,7 @@ device-aware дефолт недоступен для выбранной мод�
 # Транскрипт: meeting.mp4
 
 - **Дата транскрипции**: 2026-03-17 14:30:05
-- **Модель**: gigaam-v3-e2e-rnnt
+- **Модель**: gigaam-v4-e2e-rnnt
 - **Язык**: ru (задан явно)
 - **Длительность**: 01:23:45
 - **Устройство**: ONNX (CPU)

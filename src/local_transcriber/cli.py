@@ -12,6 +12,7 @@ from rich.console import Console
 from rich.status import Status
 
 from .config import (
+    DEVICE_DEFAULTS,
     CliValues,
     load_config,
     resolve_defaults,
@@ -223,7 +224,10 @@ def main(
         "--model",
         "-m",
         show_default=False,
-        help="Модель [по умолч.: medium (CUDA) / gigaam-v3-e2e-rnnt (ONNX)]",
+        help=(
+            f"Модель [по умолч.: {DEVICE_DEFAULTS['cuda']['model']} (CUDA) / "
+            f"{DEVICE_DEFAULTS['onnx']['model']} (ONNX)]"
+        ),
     ),
     language: str | None = typer.Option(
         None, "--language", "-l", show_default=False, help="Язык [по умолч.: ru]"

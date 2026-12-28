@@ -21,6 +21,15 @@ class FakeVadSegment:
 
 
 class TestEnsureModelAvailable:
+    @pytest.mark.parametrize("compute_type", ["int8", "float32"])
+    def test_gigaam_v4_e2e_rnnt_supports_diarization(self, compute_type):
+        backend = OnnxAsrBackend(compute_type_explicit=True)
+        model_id = backend.ensure_model_available("gigaam-v4-e2e-rnnt", compute_type)
+
+        assert model_id == "gigaam-v4-e2e-rnnt"
+        assert backend.actual_compute_type == compute_type
+        assert backend.word_timestamps_available
+
     def test_returns_model_id_for_gigaam(self):
         backend = OnnxAsrBackend()
         result = backend.ensure_model_available("gigaam-v3", "int8")
@@ -44,6 +53,7 @@ class TestEnsureModelAvailable:
             "gigaam-multilingual-large-ctc",
             "gigaam-v3-e2e-ctc",
             "gigaam-v3-e2e-rnnt",
+            "gigaam-v4-e2e-rnnt",
         ],
     )
     def test_explicit_unavailable_compute_type_is_rejected(self, model_name):
@@ -327,6 +337,9 @@ class TestTranscribe:
         [
             ("gigaam-v3-e2e-rnnt", "en", True),
             ("gigaam-v3-e2e-rnnt", "ru", False),
+            ("gigaam-v4-e2e-rnnt", "ru", False),
+            ("gigaam-v4-e2e-rnnt", "en", False),
+            ("gigaam-v4-e2e-rnnt", "de", True),
             ("gigaam-multilingual-ctc", "en", False),
         ],
     )
@@ -352,7 +365,7 @@ class TestTranscribe:
             with pytest.warns(
                 UserWarning,
                 match=(
-                    r"Язык 'en'.*--device openvino-cpu --model medium.*"
+                    rf"Язык '{language}'.*--device openvino-cpu --model medium.*"
                     r"--device cpu --model medium.*"
                     r"--device cuda --model medium"
                 ),
