@@ -1615,11 +1615,12 @@ def test_fake_c_abi_rejects_layout_and_runtime_config_mismatches():
 def test_fake_c_abi_load_boundary_configures_and_returns_adapter():
     calls = []
     library = _FakeCAbi()
+    library_path = Path("closed") / "libnemo_speech.so"
     adapter = experiment.SortformerCAbi.load(
-        Path("closed/libnemo_speech.so"),
+        library_path,
         loader=lambda path: calls.append(path) or library,
     )
-    assert calls == ["closed/libnemo_speech.so"]
+    assert calls == [str(library_path)]
     assert library.nemo_speech_diar_seconds_per_frame.restype is ctypes.c_double
     assert library.nemo_speech_diar_frame_count.restype is ctypes.c_int64
     assert adapter.synthetic_check()["num_speakers"] == 4
