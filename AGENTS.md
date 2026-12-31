@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# local-transcriber
 
 ## Project
 
@@ -71,12 +69,12 @@ All tests mock backends — no real model downloads or transcription. Key test p
 - **New backend**: implement `Backend` protocol → add device mapping in `backends/__init__.py` → add device-aware defaults in `config.py`
 - **Change output format**: edit `format_transcript()` in `formatter.py`
 
-## Project docs
+## Документация
 
-- `docs/PRD.md` — product requirements and scope
-- `docs/backlog.md` — future experiments and ideas
-- `docs/gpu.md` — GPU benchmarks, platform compatibility details
-- `docs/adr/` — architecture decision records (CUDA bootstrap, batch mode, pluggable backends, compute-type defaults, ONNX-ASR evaluation)
+- [Границы проектов](docs/PRD.md#1-обзор-продукта) определяют, что относится к Python CLI и что к приложению на Rust для Windows.
+- Перед исследованием кода, замерами или разметкой в Colab открой [карту документов и экспериментов](docs/agents/domain.md).
+- При обновлении проектных документов применяй `writing-for-agents`.
+- [Совместимость и замеры GPU](docs/gpu.md) · [Идеи для экспериментов](docs/backlog.md)
 
 ## Agent skills
 
@@ -87,7 +85,3 @@ All tests mock backends — no real model downloads or transcription. Key test p
 ### Triage labels
 
 Используются стандартные пять triage-меток. См. `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Репозиторий использует single-context layout. См. `docs/agents/domain.md`.
