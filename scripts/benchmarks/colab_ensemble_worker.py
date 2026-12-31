@@ -276,8 +276,17 @@ for job in task["jobs"]:
 """
 
 SUBSCRIPT_ONNX_ASR = """
-import gc, json, os, sys, time
+import ctypes, gc, glob, json, os, shutil, sys, time
 from pathlib import Path
+
+# Предзагрузка CUDA 12 библиотек для onnxruntime-gpu (в Colab системно стоит CUDA 13)
+for pat in ("libcublasLt.so.12", "libcublas.so.12", "libcudnn.so.9", "libcudnn_ops.so.9", "libcudnn_cnn.so.9"):
+    for so in sorted(glob.glob(f"{sys.prefix}/lib/python*/site-packages/nvidia/*/lib/{pat}")):
+        try:
+            ctypes.CDLL(so, mode=ctypes.RTLD_GLOBAL)
+        except OSError:
+            pass
+
 import onnxruntime as ort
 import onnx_asr
 import soundfile as sf
@@ -304,6 +313,11 @@ if hasattr(ort, "preload_dlls"):
         print(f"preload_dlls warn: {e}", flush=True)
 
 avail = ort.get_available_providers()
+if shutil.which("nvidia-smi") and "CUDAExecutionProvider" not in avail:
+    raise RuntimeError(
+        f"CUDAExecutionProvider недоступен в onnxruntime (avail={avail}); "
+        "отказ от медленного CPU-фолбэка на GPU-машине"
+    )
 providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if "CUDAExecutionProvider" in avail else ["CPUExecutionProvider"]
 print(f"model={model_id} providers={providers}", flush=True)
 
@@ -1035,11 +1049,21 @@ def _make_colab_executor(
             vd, pb, _ = venv_cache[family]
             return vd, pb, 0.0
         repo_dir: Path | None = None
-        if family == "whisper_onnx":
+        if family == "whisper":
+            # Держим отдельно от onnx-asr: faster-whisper тянет CPU-пакет onnxruntime,
+            # который в общем venv перезаписывает onnxruntime-gpu и лишает CUDAExecutionProvider.
             res = ensure_venv(
                 uv,
-                "asr_whisper_onnx",
-                ["faster-whisper", "nvidia-cublas-cu12", "nvidia-cudnn-cu12", "onnx-asr[gpu,hub]>=0.14", "onnxruntime-gpu", "soundfile"],
+                "asr_whisper",
+                ["faster-whisper", "nvidia-cublas-cu12", "nvidia-cudnn-cu12", "soundfile"],
+            )
+        elif family == "onnx_asr":
+            # Изолированный venv без --system-site-packages: гарантирует чистый onnxruntime-gpu.
+            res = ensure_venv(
+                uv,
+                "asr_onnx",
+                ["onnx-asr[gpu,hub]>=0.14", "onnxruntime-gpu", "nvidia-cublas-cu12", "nvidia-cudnn-cu12", "soundfile"],
+                system_site_packages=False,
             )
         elif family == "qwen":
             res = ensure_venv(uv, "asr_qwen", ["qwen-asr", "soundfile"])
@@ -1114,14 +1138,14 @@ def _make_colab_executor(
             ],
         }
         if model_name == "whisper_large_v3":
-            vd, pb, inst_s = get_family_venv("whisper_onnx")
+            vd, pb, inst_s = get_family_venv("whisper")
             return _run_model_subscript(pb, vd, model_name, SUBSCRIPT_WHISPER, payload, inst_s, timeout_s=model_timeout_s)
         if model_name == "canary_1b_v2":
-            vd, pb, inst_s = get_family_venv("whisper_onnx")
+            vd, pb, inst_s = get_family_venv("onnx_asr")
             payload["model_id"] = "nemo-canary-1b-v2-timestamps"
             return _run_model_subscript(pb, vd, model_name, SUBSCRIPT_ONNX_ASR, payload, inst_s, timeout_s=model_timeout_s)
         if model_name == "gigaam_v4_fp32":
-            vd, pb, inst_s = get_family_venv("whisper_onnx")
+            vd, pb, inst_s = get_family_venv("onnx_asr")
             payload["model_id"] = "gigaam-v4-e2e-rnnt"
             return _run_model_subscript(pb, vd, model_name, SUBSCRIPT_ONNX_ASR, payload, inst_s, timeout_s=model_timeout_s)
         if model_name == "qwen3_asr_1_7b":

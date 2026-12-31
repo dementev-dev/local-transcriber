@@ -1368,6 +1368,10 @@ def test_worker_subscripts_guard_t4_vram_and_use_offline_nemotron():
     assert worker_mod.diarizen_batch_sizes(None) == (32, 32)
     # Senko не тратит ~2 мин на лишний Numba warmup
     assert "warmup=False" in worker_mod.SUBSCRIPT_SENKO
+    # ONNX-ASR не падает молча на CPU при наличии GPU (раздельные venv whisper и onnx_asr)
+    assert "CUDAExecutionProvider недоступен" in worker_mod.SUBSCRIPT_ONNX_ASR
+    worker_src = (BENCH_DIR / "colab_ensemble_worker.py").read_text(encoding="utf-8")
+    assert '"asr_whisper"' in worker_src and '"asr_onnx"' in worker_src
 
 
 def test_split_audio_chunks_never_exceeds_max_s_with_silence_at_edge():
